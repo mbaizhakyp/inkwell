@@ -7,6 +7,7 @@ import { UserRepository } from "../repositories/user.repository.js";
 import { assertNonEmpty, ValidationError } from "../utils/validation.js";
 import { TokenService } from "./token.service.js";
 import { logger } from "../lib/logger.js";
+import { toPublicUser } from "../dto/user.dto.js";
 
 class EmailAlreadyRegisteredError extends Error {}
 class WeakPasswordError extends Error {}
@@ -17,13 +18,6 @@ class InvalidCredentialsError extends Error {}
 // not bare literals a future reader would have to guess the meaning of.
 const BCRYPT_COST_FACTOR = 10; // see Lecture 15 for the security tradeoff this number encodes
 const MIN_PASSWORD_LENGTH = 8;
-
-// The caller's OWN account (register/login responses): includes email,
-// never passwordHash. Other users are shaped by dto/user.dto.js's
-// stricter toPublicUser (Lecture 15).
-function toOwnAccountUser({ id, email, displayName }) {
-  return { id, email, displayName };
-}
 
 export const AuthService = {
   async register({ email, displayName, password }) {
@@ -53,7 +47,9 @@ export const AuthService = {
     }
 
     const tokens = TokenService.issueTokens(user);
-    return { user: toOwnAccountUser(user), ...tokens };
+    // Lecture 22: only the public fields (Lecture 15 DTO) — never the
+    // database row, and not even the email: the client only displays the name.
+    return { user: toPublicUser(user), ...tokens };
   },
 
   async login({ email, password }) {
@@ -72,7 +68,9 @@ export const AuthService = {
     }
 
     const tokens = TokenService.issueTokens(user);
-    return { user: toOwnAccountUser(user), ...tokens };
+    // Lecture 22: only the public fields (Lecture 15 DTO) — never the
+    // database row, and not even the email: the client only displays the name.
+    return { user: toPublicUser(user), ...tokens };
   },
 };
 
