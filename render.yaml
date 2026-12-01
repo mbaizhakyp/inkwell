@@ -49,6 +49,28 @@ services:
       - key: REFRESH_TOKEN_SECRET
         generateValue: true
 
+  # The React client as a static site: Render builds client/ on every push
+  # to main and serves the files. Relative /api/... calls are rewritten to
+  # the staging API, so the browser talks to one site and no CORS setup is
+  # needed. The second rule serves index.html for client-side routes such as
+  # /write and /login, so a refresh doesn't 404.
+  - type: web
+    name: inkwell-client
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://inkwell-staging-j6tq.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
 databases:
   - name: inkwell-db
     plan: free
